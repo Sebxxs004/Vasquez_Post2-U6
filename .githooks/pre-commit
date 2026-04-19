@@ -1,0 +1,27 @@
+#!/usr/bin/env sh
+set -eu
+
+# Bloquea llaves privadas PEM y nombres de archivo sensibles en el area staged.
+staged_files="$(git diff --cached --name-only --diff-filter=ACMR)"
+
+if [ -z "$staged_files" ]; then
+  exit 0
+fi
+
+for file in $staged_files; do
+  case "$file" in
+    assets/certs/*_key.pem|*.key.pem|*.key)
+      echo "ERROR: Archivo de clave privada detectado en commit: $file"
+      exit 1
+      ;;
+  esac
+
+done
+
+if git diff --cached --text | grep -E "-----BEGIN (RSA |EC |)PRIVATE KEY-----" >/dev/null 2>&1; then
+  echo "ERROR: Se detecto contenido de clave privada en cambios staged."
+  exit 1
+fi
+
+exit 0
+
